@@ -15,6 +15,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 from .dataset_loader import ClauseExample, load_clause_examples
+from .vector_store import search_vector_db, search_vector_db_scored
 
 
 @dataclass(frozen=True)
@@ -124,7 +125,17 @@ def retrieve_context(clause: str, top_k: int = 3) -> list[RiskCategory]:
 
 
 def retrieve_dataset_examples(clause: str, top_k: int = 4) -> list[ClauseExample]:
-    """Find similar labeled clauses from the Kaggle/CUAD processed dataset."""
+    """Find similar labeled clauses from vector DB first, then fallback to CSV scan."""
+    matches = retrieve_dataset_example_matches(clause, top_k=top_k)
+    return [example for _, example in matches]
+
+
+def retrieve_dataset_example_matches(clause: str, top_k: int = 4) -> list[tuple[float, ClauseExample]]:
+    """Find similar labeled clauses with similarity scores."""
+    vector_results = search_vector_db_scored(clause, top_k=top_k)
+    if vector_results:
+        return vector_results
+
     examples = load_clause_examples()
     if not examples:
         return []
@@ -138,7 +149,7 @@ def retrieve_dataset_examples(clause: str, top_k: int = 4) -> list[ClauseExample
             scored.append((score, example))
 
     scored.sort(key=lambda item: item[0], reverse=True)
-    return [example for _, example in scored[:top_k]]
+    return scored[:top_k]
 
 
 def taxonomy_prompt_context(categories: list[RiskCategory] | None = None) -> str:

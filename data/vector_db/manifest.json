@@ -1,0 +1,7 @@
+{
+  "record_count": 12679,
+  "vector_dimensions": 512,
+  "index_file": "data\\vector_db\\clauses.jsonl",
+  "source": "data/kaggle_datasets/processed_contracts.csv",
+  "embedding": "local sparse feature hashing"
+}
